@@ -7,7 +7,7 @@ cd zellij-0.46.0
 for p in ~/.config/zellij/patches/00*.patch; do patch -p1 < "$p"; done
 ```
 
-Patches 0001 and 0004–0008 change the built-in `bars` plugin, which is compiled into the
+Patches 0001, 0004–0008 and 0014 change the built-in `bars` plugin, which is compiled into the
 `zellij` binary. Build the plugin first, copy it into the bundled assets, then build zellij:
 
 ```bash
@@ -18,6 +18,9 @@ cargo build --release --bin zellij
 
 This needs the Rust toolchain pinned in `rust-toolchain.toml` (1.95.0) with the `wasm32-wasip1`
 target. The result is installed as `~/.local/bin/zellij` (ahead of Homebrew's in PATH).
+On the Mac, Homebrew's `cargo` comes first in PATH and ignores `rust-toolchain.toml`, so put
+rustup's toolchain first: `export PATH=$HOME/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin:$PATH`.
+A patched source tree is kept in `~/src/zellij-0.46.0`.
 
 ## 0001 – Hostname instead of "Zellij" in the tab bar and compact bar
 
@@ -113,7 +116,8 @@ Zellij only uses the `base` color of the `frame_*` theme components; their `back
 ignored. The pane title line (with frames, with `pane_frame_style "titles"`, and in stacked panes)
 now gets that background: `frame_selected` for the focused pane and `frame_unselected` for the
 others, or `frame_selected` when the theme has no `frame_unselected`. Characters that already have
-a background keep it. The theme preview in the settings screen (the configuration plugin) draws
+a color background keep it. A `background` of 0 (unset, or the `background 0` used by the built-in
+themes) leaves the title on the terminal's own background. The theme preview in the settings screen (the configuration plugin) draws
 its sample frames' titles the same way, so this needs the rebuilt `configuration.wasm` as well:
 
 ```kdl
@@ -122,4 +126,13 @@ frame_selected {
     background 210 210 210
     ...
 }
+```
+
+## 0014 – `copy_hint_timeout` setting for the compact bar
+
+The "Copied to clipboard" hint stays until the next key press. `copy_hint_timeout` hides it after
+that many seconds; `"0"` never shows it. Clipboard errors are still shown.
+
+```kdl
+compact-bar location="zellij:bars" { role "compact-bar"; copy_hint_timeout "2"; }
 ```

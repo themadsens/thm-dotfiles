@@ -383,7 +383,9 @@ if [ -n "$PS1" ] ;then
       if [[ $p = @/* ]] ;then Path=${p:2}; else Path=""; fi
       local p=${p/$HOME/\~}
       local V=''
-      if [[ "$TMUX" || "$ZELLIJ" ]] ;then
+      if [[ "$ZELLIJ" ]] ;then
+         itit "$(cut -c1-3 <<< ${AMPROOT##*/})-${p##*/}"
+      elif [[ "$TMUX" ]] ;then
          itit "$Tab-$(cut -c1-3 <<< ${AMPROOT##*/})-${p##*/}"
       else
          itit "$Tab - $(cut -c1-3 <<< ${AMPROOT##*/}) - ${p##*/}"

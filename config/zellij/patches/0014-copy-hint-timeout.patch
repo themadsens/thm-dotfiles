@@ -1,0 +1,138 @@
+--- a/default-plugins/bars/src/compact_bar/mod.rs
++++ b/default-plugins/bars/src/compact_bar/mod.rs
+@@ -7,7 +7,7 @@
+ 
+ use crate::session_indicator::SessionIndicator;
+ use std::cmp::{max, min};
+-use std::collections::{BTreeMap, BTreeSet};
++use std::collections::{BTreeMap, BTreeSet, VecDeque};
+ 
+ use tab::get_clicked_line_part;
+ use zellij_tile::prelude::*;
+@@ -139,6 +139,8 @@
+     display_area_rows: usize,
+     display_area_cols: usize,
+     text_copy_destination: Option<CopyDestination>,
++    // Local patch: `copy_hint_timeout` timers running for this client's copy hint
++    outstanding_copy_timeouts: usize,
+     display_system_clipboard_failure: bool,
+     last_left_click: Option<(SlotId, ClickTarget)>,
+     hovered: Option<CompactRegion>,
+@@ -185,6 +187,11 @@
+     // whether it should be closed as soon as it arrives (the mode was left before it appeared)
+     tooltip_launch_pending: bool,
+     close_tooltip_on_arrival: bool,
++    // Local patch: `copy_hint_timeout` (seconds) hides the "Copied ..." hint after a while;
++    // 0 never shows it. Unset: it stays until the next key press
++    copy_hint_timeout: Option<f64>,
++    copy_hint_queue: VecDeque<ClientId>,
++    timer_requests: Vec<f64>,
+ }
+ 
+ impl CompactBar {
+@@ -192,8 +199,15 @@
+         !self.slots.is_empty()
+     }
+ 
++    pub fn take_timer_requests(&mut self) -> Vec<f64> {
++        std::mem::take(&mut self.timer_requests)
++    }
++
+     pub fn slot_added(&mut self, slot: &Slot) {
+         let config = slot.configuration.clone();
++        if let Some(seconds) = config.get("copy_hint_timeout") {
++            self.copy_hint_timeout = seconds.trim().parse::<f64>().ok().map(|s| s.max(0.0));
++        }
+         if let Some(prefix) = config.get("prefix") {
+             line::set_prefix_text(prefix.clone());
+         }
+@@ -230,6 +244,7 @@
+                 EventType::ActionComplete,
+                 EventType::GlobalAttentionUpdate,
+                 EventType::SessionCountsUpdate,
++                EventType::Timer,
+             ]
+         };
+         subscribe(&events);
+@@ -421,6 +436,7 @@
+             _ => {},
+         }
+         match event {
++            Event::Timer(_) => self.handle_copy_hint_timer(),
+             Event::GlobalAttentionUpdate(_) | Event::SessionCountsUpdate(_) => {
+                 if self.session_indicator.update(event) {
+                     RenderResponse::Slots(self.main_slot_ids())
+@@ -830,6 +846,9 @@
+         client_id: ClientId,
+         copy_destination: CopyDestination,
+     ) -> bool {
++        if self.copy_hint_timeout == Some(0.0) {
++            return false;
++        }
+         let client = self.clients.entry(client_id).or_default();
+         let should_render = match client.text_copy_destination {
+             Some(current) => current != copy_destination,
+@@ -837,9 +856,31 @@
+         };
+ 
+         client.text_copy_destination = Some(copy_destination);
++
++        // hide it again after `copy_hint_timeout`; only the last copy's timer clears it
++        if let Some(seconds) = self.copy_hint_timeout {
++            client.outstanding_copy_timeouts += 1;
++            self.copy_hint_queue.push_back(client_id);
++            self.timer_requests.push(seconds);
++        }
+         should_render
+     }
+ 
++    fn handle_copy_hint_timer(&mut self) -> RenderResponse {
++        let Some(client_id) = self.copy_hint_queue.pop_front() else {
++            return RenderResponse::Nothing;
++        };
++        let Some(client) = self.clients.get_mut(&client_id) else {
++            return RenderResponse::Nothing;
++        };
++        client.outstanding_copy_timeouts = client.outstanding_copy_timeouts.saturating_sub(1);
++        if client.outstanding_copy_timeouts == 0 && client.text_copy_destination.take().is_some() {
++            RenderResponse::Client(client_id)
++        } else {
++            RenderResponse::Nothing
++        }
++    }
++
+     fn handle_clipboard_failure(&mut self, client_id: ClientId) -> bool {
+         let client = self.clients.entry(client_id).or_default();
+         client.display_system_clipboard_failure = true;
+--- a/default-plugins/bars/src/main.rs
++++ b/default-plugins/bars/src/main.rs
+@@ -148,6 +148,9 @@
+         }
+         for seconds in self.status_bar.take_timer_requests() {
+             self.timers.start(TimerOwner::StatusBar, seconds);
++        }
++        for seconds in self.compact_bar.take_timer_requests() {
++            self.timers.start(TimerOwner::CompactBar, seconds);
+         }
+     }
+ 
+@@ -164,6 +167,9 @@
+             Some(TimerOwner::StatusBar) if self.status_bar.has_slots() => {
+                 self.status_bar.update(event, context)
+             },
++            Some(TimerOwner::CompactBar) if self.compact_bar.has_slots() => {
++                self.compact_bar.update(event, context, &mut self.keybinds)
++            },
+             _ => RenderResponse::Nothing,
+         }
+     }
+--- a/default-plugins/bars/src/timers.rs
++++ b/default-plugins/bars/src/timers.rs
+@@ -4,6 +4,7 @@
+ pub enum TimerOwner {
+     TabBar,
+     StatusBar,
++    CompactBar,
+ }
+ 
+ #[derive(Debug, Default)]

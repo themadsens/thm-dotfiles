@@ -24,6 +24,18 @@ keybinds preset="unlock-first" unlock="Ctrl g" {
     // passes them on to the shell or a nested zellij. They still work after unlocking (Ctrl g).
     locked {
         unbind "Alt left" "Alt right" "Alt n" "Alt f" "Alt i" "Alt o" "Alt h" "Alt l" "Alt j" "Alt k" "Alt down" "Alt up" "Alt =" "Alt +" "Alt -" "Alt [" "Alt ]" "Alt p" "Alt Shift p"
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    // Ctrl g, g sends a literal Ctrl-G (BEL, 7) to the pane
+    normal {
+        bind "g" { Write 7; SwitchToMode "Locked"; }
     }
     // Scrolling with the mouse wheel enters Scroll mode (scroll_mode_sync); Enter/Esc jump back to
     // the bottom before locking, otherwise the still-scrolled pane switches straight back to Scroll
@@ -34,11 +46,147 @@ keybinds preset="unlock-first" unlock="Ctrl g" {
         // e: edit the scrollback in nvim (plain text); v: view it in less with colors
         bind "e" { EditScrollback; SwitchToMode "Locked"; }
         bind "v" { EditScrollback { ansi true; }; SwitchToMode "Locked"; }
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
     }
     // y: copy the visible screen of the current pane to the clipboard as rich text (macOS)
     session {
         bind "y" { Run "/Users/fm/.config/zellij/bin/yank-rich" { background true; }; SwitchToMode "Locked"; }
         bind "Y" { Run "/Users/fm/.config/zellij/bin/yank-rich" "--full" { background true; }; SwitchToMode "Locked"; }
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    normal {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    resize {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    pane {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    tab {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    entersearch {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    search {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    renametab {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    renamepane {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    move {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    prompt {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    tmux {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
+    }
+    renamesession {
+        bind "Ctrl F12" {
+            MessagePlugin "compact-bar" {
+                name "toggle_tooltip"
+                payload "1"
+                floating false
+                tooltip "Ctrl F12"
+            }
+        }
     }
 }
 
@@ -57,13 +205,16 @@ plugins {
     // patched bars plugin (local build): `prefix` replaces " Zellij " in compact mode too
     compact-bar location="zellij:bars" {
         role "compact-bar"
-        prefix " {hostname} "
+        prefix ""
+        // prefix " {hostname} "
         // Ctrl+? (sent by Ghostty as Ctrl+F12) pins the key hints; they also pop up in any mode
         tooltip "Ctrl F12"
         // hide the "Ctrl F12 > Tooltip >" hint on the right (patched bars plugin)
         tooltip_hint "false"
         // put the key hints in the top-right corner (patched bars plugin)
         tooltip_position "top-right"
+        // hide the "Copied to clipboard" hint after 1 s; "0" never shows it (patched bars plugin)
+        copy_hint_timeout "1"
     }
     configuration location="zellij:configuration"
     filepicker location="zellij:strider" {
@@ -105,8 +256,10 @@ theme "novelty"
  
 // Choose the base input mode of zellij.
 // Default: normal
-// 
-default_mode "normal"
+// Left unset so the unlock-first preset makes Locked the base mode; mouse-wheel scrolling then
+// switches Locked <-> Scroll (scroll_mode_sync only toggles between the base mode and Scroll)
+//
+// default_mode "normal"
  
 // Choose the path to the default shell that zellij will use for opening new panes
 // Default: $SHELL

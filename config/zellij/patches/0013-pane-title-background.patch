@@ -1,12 +1,13 @@
---- a/zellij-server/src/ui/pane_boundaries_frame.rs	2026-11-15 23:18:11
-+++ b/zellij-server/src/ui/pane_boundaries_frame.rs	2026-11-15 23:18:11
-@@ -1426,6 +1426,29 @@
+--- a/zellij-server/src/ui/pane_boundaries_frame.rs
++++ b/zellij-server/src/ui/pane_boundaries_frame.rs
+@@ -1425,7 +1425,36 @@
+             }
          }
          false
-     }
++    }
 +    // Local patch: give the title line the theme's frame background: `frame_selected` for the
 +    // focused pane, `frame_unselected` (or else `frame_selected`) for the others. Zellij otherwise
-+    // only uses the frame colors' `base`. Characters that already have a background keep it.
++    // only uses the frame colors' `base`. Characters that already have a color background keep it.
 +    fn title_background(&self) -> PaletteColor {
 +        let colors = &self.style.colors;
 +        if self.is_main_client {
@@ -17,11 +18,17 @@
 +                .map(|frame| frame.background)
 +                .unwrap_or(colors.frame_selected.background)
 +        }
-+    }
+     }
 +    fn with_title_background(&self, mut characters: Vec<TerminalCharacter>) -> Vec<TerminalCharacter> {
-+        let background = AnsiCode::from(self.title_background());
++        // an unset background (and the `background 0` of the built-in themes) is color 0: leave
++        // the title on the terminal's own background then
++        let background = match self.title_background() {
++            PaletteColor::EightBit(0) => return characters,
++            color => AnsiCode::from(color),
++        };
 +        for character in characters.iter_mut() {
-+            if character.styles.background.is_none() {
++            // title characters start from the reset style, whose background is `Reset`
++            if matches!(character.styles.background, None | Some(AnsiCode::Reset)) {
 +                character.styles.update(|styles| styles.background = Some(background));
 +            }
 +        }
@@ -30,7 +37,7 @@
      pub fn render(&self) -> Result<(Vec<CharacterChunk>, Option<String>)> {
          let err_context = || "failed to render pane frame";
          let mut character_chunks = vec![];
-@@ -1434,7 +1457,7 @@
+@@ -1434,7 +1463,7 @@
          }
          if let Some(entry) = &self.stack_list_entry {
              character_chunks.push(CharacterChunk::new(
@@ -39,7 +46,7 @@
                  self.geom.x,
                  self.geom.y,
              ));
-@@ -1462,7 +1485,7 @@
+@@ -1462,7 +1491,7 @@
              };
  
              character_chunks.push(CharacterChunk::new(
@@ -48,7 +55,7 @@
                  self.geom.x,
                  y_coords_of_title,
              ));
-@@ -1470,7 +1493,9 @@
+@@ -1470,7 +1499,9 @@
              for row in 0..self.geom.rows {
                  if row == 0 {
                      // top row
@@ -59,8 +66,8 @@
                      let x = self.geom.x;
                      let y = self.geom.y + row;
                      character_chunks.push(CharacterChunk::new(title, x, y));
---- a/default-plugins/configuration/src/theme_sample.rs	2026-11-15 23:18:11
-+++ b/default-plugins/configuration/src/theme_sample.rs	2026-11-15 23:18:11
+--- a/default-plugins/configuration/src/theme_sample.rs
++++ b/default-plugins/configuration/src/theme_sample.rs
 @@ -164,10 +164,17 @@
          let colour = declaration.map(|declaration| declaration.base);
          let title_part = format!(" {} ", title);
