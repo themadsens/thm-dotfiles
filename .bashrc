@@ -217,6 +217,7 @@ if [ -n "$PS1" ] ;then
 
    svnst()     { command svn st "$@" | command grep -v -e '^[X?]' -e '^    X'; }
    hgst()      { hg  st "$@" | command grep -v  '^[X?]'; }
+
    # alias open='kfmclient exec'
    url()       { kfmclient openURL "$*"; }
    vimless()   { nvim --cmd 'let no_plugin_maps = 1 | let load_less = 1' \
@@ -365,6 +366,9 @@ if [ -n "$PS1" ] ;then
                    itit() { printf "\033]1337;SetUserVar=itit=%s\007" "$(echo -n "$*" | base64)"; }
                 [ $ZELLIJ_PANE_ID ] &&
                    itit() { zellij action rename-tab "$*"; }
+                # ZJ_KEEP_TAB_NAME (set in a layout pane) keeps the layout's tab name
+                [ $ZELLIJ_PANE_ID ] && [ $ZJ_KEEP_TAB_NAME ] &&
+                   itit() { :; }
                 ;;
        *)       stln() { :; } ; itit() { :; }
        ;;

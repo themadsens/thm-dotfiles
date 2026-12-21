@@ -1,77 +1,44 @@
 layout {
     cwd "/Users/fm"
-    tab name="1-epg-repos" hide_floating_panes=true {
-        pane cwd="repos"
+    default_tab_template {
+        children
         pane size=1 borderless=true {
             plugin location="compact-bar"
         }
     }
-    tab name="2-epg-simulator" hide_floating_panes=true {
-        pane command="/bin/bash" cwd="repos/modules/gprs-gridlight/simulator" {
-            args "/Users/fm/bin2/PgLaunch.sh" "old" "startfg"
-            start_suspended true
-        }
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
-    }
-    tab name="1-epg-repos" focus=true hide_floating_panes=true {
-        pane command="claude" cwd="repos/epgit" focus=true {
-            start_suspended true
-        }
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
-    }
-    tab name="4-8.1-ampep" hide_floating_panes=true {
-        pane cwd="repos/8.1.prep/ampep"
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
-    }
-    tab name="5-epg-~" hide_floating_panes=true {
+    tab name="Pane 1" hide_floating_panes=true {
         pane
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
+    }
+    tab name="Pane 2" hide_floating_panes=true {
+        pane
+    }
+    tab name="Pane 3" focus=true hide_floating_panes=true {
+        pane cwd="." focus=true
+    }
+    tab name="CLAUDE" hide_floating_panes=true {
+        pane cwd="repos/epgit" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/opt/homebrew/bin/bash"
         }
     }
-    tab name="6:TMTAIL" hide_floating_panes=true {
-        pane command="bash" {
-            args "/Users/fm/bin3/tmtail" "-n" "10000" "/opt/wildfly/standalone/log/server.log" "/opt/wildfly/standalone/log/trace.log" "/opt/wildfly/standalone/log/access_log.log" "/opt/ampcom/logs/all.log.0"
-            start_suspended true
-        }
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
+    tab name="Pane 5" hide_floating_panes=true {
+        pane
+    }
+    tab name="TAIL" hide_floating_panes=true {
+        pane cwd="." command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/opt/homebrew/bin/bash"
         }
     }
-    tab name="8-emb-simulator" hide_floating_panes=true {
-        pane command="/bin/bash" cwd="repos/embgit/arm9/agentframework/agents/lorawan-driver" size="59%" {
-            args "./docker.sh" "shell"
-            start_suspended true
-        }
-        pane command="/bin/sh" cwd="repos/modules/gprs-gridlight/simulator" size="40%" {
-            args "./work/run.sh" "work/flemming3.json"
-            start_suspended true
-        }
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
+    tab name="Pane 7" hide_floating_panes=true {
+        pane cwd="repos/embgit/arm9/agentframework/agents/lorawan-driver" size="59%"
+        pane cwd="repos/modules/gprs-gridlight/simulator" size="40%"
         floating_panes {
-            pane command="/Applications/Xcode.app/Contents/Developer/usr/bin/make" cwd="repos/epgit/greenwise/main-ui" {
-                start_suspended true
+            pane cwd="repos/epgit/greenwise/main-ui" {
                 height 32
                 width 85
                 x 31
                 y 3
                 pinned true
-                args "serve"
             }
-        }
-    }
-    new_tab_template {
-        pane
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
         }
     }
 }

@@ -1,0 +1,36 @@
+#!/bin/bash
+
+# Full-text search Claude Code transcripts, browse hits per session in fx. Eg. ccgrep 'dcommit'
+# rg picks matching lines + title and prompt records, jq keeps matching string values (hits in JSON
+# keys only are dropped). Newest session first
+
+rg -i --no-heading --with-filename --glob '*.jsonl' -e "$1" \
+ -e '"type":"(ai|custom)-title"' -e '"origin":\{"kind":"human"\}' -e '"role":"user","content":"[^<]' \
+ ~/.claude/projects |
+ jq -nR --arg t "$1" '
+    [inputs | index(":") as $i | {file: .[:$i], r: (.[$i+1:] | fromjson)}] as $rows
+
+    # Session titles: last one wins, a custom title over an AI one
+    | (reduce ($rows[].r | select(.type == "ai-title")) as $r ({}; .[$r.sessionId] = $r.aiTitle)) as $ai
+    | (reduce ($rows[].r | select(.type == "custom-title")) as $r ({}; .[$r.sessionId] = $r.customTitle)) as $ct
+
+    # Prompts typed by the user. Older transcripts lack .origin: take plain text not starting with a <tag>
+    | (reduce ($rows[] | select(.r.type == "user" and (.r.isMeta | not) and (.r.isSidechain | not))
+               | {file, c: .r.message.content, o: .r.origin.kind}
+               | if .o == "human" then .
+                 elif .o == null and (.c | type) == "string" and (.c | startswith("<") | not) then .
+                 else empty end
+               | .p = (.c | if type == "string" then . else map(.text? // empty) | join("\n") end))
+        as $u ({}; .[$u.file] += [$u.p])) as $prompts
+
+    | [$rows[] | {file, sid: .r.sessionId, ts: .r.timestamp,
+                  m: [.r | .. | strings | select(test($t; "i"))]}
+       | select(.m | length > 0)]
+    | group_by(.file)
+    | map((map(.sid // empty) | first // "") as $sid
+          | {title: ($ct[$sid] // $ai[$sid]), session: $sid,
+             desktop: "open \"claude://resume?session=\($sid)\"", time: (map(.ts // empty) | max),
+             file: .[0].file, prompts: ($prompts[.[0].file] // []), matches: map(.m[])})
+    | sort_by(.time) | reverse' |
+ fx
+

@@ -490,3 +490,6 @@ bars_hidden_on_start "status-bar"
 // Scrollback editor/viewer (scroll mode: e = nvim, v = less with colors), via a wrapper named
 // "vim" so zellij passes it the current scroll position. See /Users/fm/.config/zellij/bin/vim
 scrollback_editor "/Users/fm/.config/zellij/bin/vim"
+
+// hide the "N running" other-sessions indicator on the right of the tab bar and compact bar
+session_indicator false

@@ -789,7 +789,11 @@ function! MakePrg(mkArg)
          set makeprg<
          let makeArgs = 'lint'
       endif
-      compiler jshint
+      if filereadable('.oxlintrc.json')
+         setlocal errorformat=%f:%l:%c:\ %trror\ %m,%f:%l:%c:\ %tarning\ %m,%-G%.%#
+      else
+         compiler jshint
+      endif
    elseif &makeprg ==# 'mmvn' || &makeprg ==# 'mvn' || (exists('current_compiler') && g:current_compiler ==# 'mvn')
       setlocal makeprg=mmvn
       if makeArgs =~# '\<here\>'

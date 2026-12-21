@@ -1,57 +1,35 @@
 layout {
     cwd "/Users/fm"
-    tab name="1-emb-modules" focus=true hide_floating_panes=true {
+    default_tab_template {
+        children
+        pane size=1 borderless=true {
+            plugin location="compact-bar"
+        }
+    }
+    tab name="Pane 1" focus=true hide_floating_panes=true {
         pane cwd="repos/modules" focus=true
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
     }
-    tab name="2-epg-ampep" hide_floating_panes=true {
-        pane edit="repos/epgit/ampep/+T getCurrentCustomer" cwd="repos/epgit/ampep"
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
+    tab name="Pane 2" hide_floating_panes=true {
+        pane cwd="repos/epgit/ampep"
     }
-    tab name="3-8.1-ampep" hide_floating_panes=true {
+    tab name="Pane 3" hide_floating_panes=true {
         pane cwd="repos/8.1.prep/ampep"
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
     }
-    tab name="4-epg-ampep" hide_floating_panes=true {
-        pane command="lazygit" cwd="repos/epgit/ampep" {
-            args "status"
-            start_suspended true
-        }
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
+    tab name="Pane 4" hide_floating_panes=true {
+        pane cwd="repos/epgit/ampep"
     }
-    tab name="5-epg-greenwise" hide_floating_panes=true {
-        pane edit="repos/epgit/greenwise/+T RestExecuter" cwd="repos/epgit/greenwise"
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
+    tab name="Pane 5" hide_floating_panes=true {
+        pane cwd="repos/epgit/greenwise"
     }
-    tab name="6-epg-main-ui" hide_floating_panes=true {
+    tab name="Pane 6" hide_floating_panes=true {
         pane cwd="repos/epgit/greenwise/main-ui"
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
     }
-    tab name="1-emb-modules" hide_floating_panes=true {
-        pane command="psql" size="80%" {
-            start_suspended true
+    tab name="PSQL" hide_floating_panes=true {
+        pane size="80%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/opt/homebrew/bin/bash"
         }
-        pane size="19%"
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
-    }
-    new_tab_template {
-        pane
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/opt/homebrew/bin/bash"
         }
     }
 }

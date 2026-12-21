@@ -97,6 +97,7 @@
   "coc.preferences.extensionUpdateCheck": "daily",
   "json.schemaDownload.trustedDomains": {
     "https://www.schemastore.org": true,
-    "http://cyclonedx.org": true
+    "http://cyclonedx.org": true,
+    "https://raw.githubusercontent.com": true
   }
 }
