@@ -1,0 +1,72 @@
+layout {
+    cwd "/home/fm"
+    default_tab_template {
+        children
+        pane size=1 borderless=true {
+            plugin location="compact-bar"
+        }
+    }
+    tab name="LOGS" hide_floating_panes=true {
+        pane size="40%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="30%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="30%" split_direction="vertical" {
+            pane size="60%" command="env" {
+                args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+            }
+            pane size="50%" command="env" {
+                args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+            }
+        }
+    }
+    tab name="CPUS" hide_floating_panes=true {
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+    }
+    tab name="DOTS" hide_floating_panes=true {
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+        pane size="20%" command="env" {
+            args "ZJ_KEEP_TAB_NAME=1" "/bin/bash"
+        }
+    }
+    tab name="Pane 1" hide_floating_panes=true {
+        pane
+    }
+    tab name="Pane 2" hide_floating_panes=true {
+        pane
+    }
+    tab name="Pane 3" hide_floating_panes=true {
+        pane
+    }
+    tab name="Pane 4" hide_floating_panes=true {
+        pane
+    }
+}
+
