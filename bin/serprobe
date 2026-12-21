@@ -5,6 +5,7 @@ import argparse
 import glob
 import os
 import re
+import struct
 import threading
 import time
 
@@ -19,6 +20,13 @@ LINGER_S = 0.3
 # Terminal query -> answer: device status 'OK', cursor position row 1, col 80
 TERMINAL_ANSWERS = {b"\x1b[5n": b"\x1b[0n", b"\x1b[6n": b"\x1b[1;80R"}
 BY_ID_DIR = "/dev/serial/by-id"
+
+# ESP ROM bootloader SYNC command, SLIP framed. Reply starts with
+# C0 01 08: framing, response, SYNC
+ESP_SYNC = (b"\xc0" + struct.pack("<BBHI", 0, 0x08, 36, 0)
+            + b"\x07\x07\x12\x20" + b"\x55" * 32 + b"\xc0")
+ESP_SYNC_REPLY = b"\xc0\x01\x08"
+ESP_SYNC_TRIES = 3
 
 
 def busyPids(dev):
@@ -65,6 +73,15 @@ def usbLocation(dev):
         return "-"
 
 
+def inBootMode(port):
+    """True if an ESP ROM bootloader answers SYNC"""
+    for _ in range(ESP_SYNC_TRIES):
+        port.write(ESP_SYNC)
+        if ESP_SYNC_REPLY in port.read(1024):
+            return True
+    return False
+
+
 def probe(dev, baud, wait, result):
     """Send <LF> without resetting an ESP, collect the reply"""
     try:
@@ -104,9 +121,16 @@ def probe(dev, baud, wait, result):
             if not prompted and PROMPT_SERIAL_NO_RE.search(reply):
                 prompted = True
                 deadline = min(deadline, time.monotonic() + LINGER_S)
+
+        # Still silent: maybe an ESP waiting in its ROM bootloader
+        bootMode = not reply and inBootMode(port)
         port.close()
     except (serial.SerialException, OSError) as e:
         result[dev] = ("error", str(e))
+        return
+
+    if bootMode or b"waiting for download" in reply:
+        result[dev] = ("boot mode", "")
         return
 
     # Prefer the prompt, eg. 'amplex-2004000133 login: ' or 'L-2900100010-> '
@@ -125,12 +149,24 @@ def probe(dev, baud, wait, result):
     result[dev] = ("reply", repr(lines[-1][:40])) if lines else ("silent", "")
 
 
+def devPath(port):
+    """Resolve '4', 'ttyUSB4' or a by-id link to the real /dev path"""
+    if port.isdigit():
+        port = f"ttyUSB{port}"
+    if "/" not in port:
+        port = f"/dev/{port}"
+    return os.path.realpath(port)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("-b", "--baud", type=int, default=115200)
     ap.add_argument("-w", "--wait", type=float, default=3.0, help="max seconds to wait for a prompt")
+    ap.add_argument("-x", "--exclude", action="append", default=[], metavar="PORTS",
+                    help="ports not to probe, eg. '0,ttyUSB4,/dev/serial/by-id/...'. Repeatable")
     ap.add_argument("ports", nargs="*", help="default: /dev/ttyUSB*")
     args = ap.parse_args()
+    excluded = {devPath(p) for arg in args.exclude for p in arg.split(",") if p}
 
     ports = args.ports or sorted(glob.glob("/dev/ttyUSB*"), key=lambda p: int(re.sub(r"\D", "", p) or 0))
     names = adapterNames()
@@ -138,6 +174,10 @@ def main():
     threads = []
 
     for dev in ports:
+        if devPath(dev) in excluded:
+            result[dev] = ("skipped", "")
+            continue
+
         pids = busyPids(dev)
         if pids:
             result[dev] = ("busy", ", ".join(f"{p} {procName(p)}"[:60] for p in pids))
@@ -152,7 +192,7 @@ def main():
     for dev in ports:
         kind, text = result[dev]
         name = names.get(os.path.realpath(dev), "")
-        print(f"{dev:13} {usbLocation(dev):24} {name:30.30} {kind:8} {text}")
+        print(f"{dev:13} {usbLocation(dev):24} {name:30.30} {kind:9} {text}")
 
 
 if __name__ == "__main__":
