@@ -400,7 +400,8 @@ if [ -n "$PS1" ] ;then
    espmon ()
    {
       itit "$Tab: MON-${1##*/}";
-      python3 -m serial.tools.miniterm --rts 0 --dtr 0 --raw --eol LF $1 ${2:-115200}
+      # Leave DTR/RTS as open asserts them (both on): dropping either resets an ESP
+      python3 -m serial.tools.miniterm --raw --eol LF $1 ${2:-115200}
    }
 
    eof() {
