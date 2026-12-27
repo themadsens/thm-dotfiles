@@ -366,6 +366,17 @@ function spoon.wsNotify()
     if not top or gen ~= spoon.wsGen then return end
     local ws
     local authenticated = false
+
+    -- Logged in: subscribe, and open the socket of the next top node
+    local function onAuthenticated()
+      spoon.ws[top] = ws
+      sendNav(ws, top)
+      if not authenticated then
+        authenticated = true
+        hs.timer.doAfter(0.5, function() open(ix + 1) end)
+      end
+    end
+
     print("WS open", ix, top, wsUrl)
     ws = hs.websocket.new(wsUrl, function(typ, msg)
       if gen ~= spoon.wsGen then return end   -- stale socket from an earlier wsNotify()
@@ -379,12 +390,7 @@ function spoon.wsNotify()
         if msg == "authenticate" then
           ws:send(hs.json.encode({user=segs.user, pw=segs.pw}), false)
         elseif msg == "authenticated" then
-          spoon.ws[top] = ws
-          sendNav(ws, top)
-          if not authenticated then
-            authenticated = true
-            hs.timer.doAfter(0.5, function() open(ix + 1) end)
-          end
+          onAuthenticated()
         else
           local r, s = pcall(hs.json.decode, msg)
           if not r or type(s) ~= 'table' then
@@ -397,7 +403,8 @@ function spoon.wsNotify()
           end
           for _,m in ipairs(s.messages or {}) do
             if m.type == "session" then
-              sendNav(ws, top)
+              -- Already logged in by the opening request, eg. with the API key of kaelder-proxy
+              onAuthenticated()
               break
             end
           end
